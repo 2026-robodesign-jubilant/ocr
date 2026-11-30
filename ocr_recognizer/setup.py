@@ -15,8 +15,8 @@ setup(
     zip_safe=True,
     maintainer='rebot',
     maintainer_email='dev-rebot@rebotlab.net',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Read ArUco-marked paper with Claude and speak it with VOICEVOX',
+    license='BSD-3-Clause',
     extras_require={
         'test': [
             'pytest',
