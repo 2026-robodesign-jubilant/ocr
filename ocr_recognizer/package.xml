@@ -3,9 +3,9 @@
 <package format="3">
   <name>ocr_recognizer</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>ArUco 付きの紙をカメラで見つけ、Claude で日本語の読み上げ文にし、VOICEVOX で読み上げる</description>
   <maintainer email="dev-rebot@rebotlab.net">rebot</maintainer>
-  <license>TODO: License declaration</license>
+  <license>BSD-3-Clause</license>
 
   <depend>rclpy</depend>
   <depend>sensor_msgs</depend>
