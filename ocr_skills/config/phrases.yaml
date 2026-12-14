@@ -1,0 +1,9 @@
+# 決まった言葉（say_<名前> のスキルで読み上げる）。
+# 名前を足すと、スキル say_<名前> が増える。木からは
+#   <RunSkill action_name="say_stamp_start" resource=""/>
+# のように呼ぶ。別のファイルを使うときは、パラメータ phrases_file に渡す。
+phrases:
+  stamp_start: はんこを押します
+  stamp_done: 押しました
+  no_field: 押す場所が見つかりませんでした
+  lost: あれ、どこだっけ

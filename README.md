@@ -8,7 +8,7 @@
 | フォルダ | 内容 |
 |---|---|
 | [`ocr_recognizer`](ocr_recognizer) | ROS 2 パッケージ（`ocr_node`）。カメラ画像 → ArUco 補正 → Claude → VOICEVOX → `/ocr/done`。OCR エンジンの比較結果（`benchmark/`）とテスト用の紙（`test_docs/`）もここ |
-| [`ocr_skills`](ocr_skills) | `ocr_recognizer` の読む・読み上げる処理を、チームの BT（[manipulator_BehaviorTreeController](https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController)）から呼べるアクション `read_text`・`speak` にしたもの |
+| [`ocr_skills`](ocr_skills) | `ocr_recognizer` の読む・読み上げる処理を、チームの BT（[manipulator_BehaviorTreeController](https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController)）から呼べるスキル `read_card`・`speak_card`・`say_<名前>` にしたもの |
 | [`ocr_ai`](ocr_ai) | Claude で翻訳・要約する実験（Python と Rust） |
 | [`ocr_voicevox`](ocr_voicevox) | VOICEVOX で音声を作る実験 |
 | [`compose.yaml`](compose.yaml) | `ocr_node` と VOICEVOX ENGINE を Docker でまとめて動かす設定 |
@@ -27,17 +27,31 @@ git clone https://github.com/2026-robodesign-jubilant/ocr.git ~/ros2/jubilant_ws
 ## 2 つの使い方
 
 - **OCR だけ使う**：`ocr_recognizer` の `ocr_node` を起動し、紙をカメラの前に置くと自動で読み上げます。ほかのチームのパッケージは要りません（`ocr_skills` は無視して構いません）。
-- **チームの BT から使う**：`ocr_skills` の `skill_server` を起動します。BT が `read_text`（いま見えている紙を読み、読み上げる文章と信頼度を返す）と `speak`（渡した文章を読み上げる）を呼びます。アクションの定義は `manipulator_BehaviorTreeController` の `manipulator_skill_msgs` にあるので、同じワークスペースに clone しておきます。
+- **チームの BT から使う**：`ocr_skills` の `skill_server` を起動します。BT の木からは `<RunSkill action_name="スキル名" resource=""/>` で呼びます（アームを動かさないので `resource` は空にします）。スキルの土台（`manipulator_bt_py` の `SkillServer`）は `manipulator_BehaviorTreeController` にあるので、同じワークスペースに clone しておきます。
+
+| スキル名 | やること | 主なパラメータ |
+|---|---|---|
+| `read_card` | いま見えている紙を読む。読めたら成功し、文章をこのノードが覚える（topic `ocr/text` にも流す）。紙が止まって見えない・Claude が失敗した・信頼度が低いときは失敗 | `image_topic`、`wait_card_sec`（5.0）、`min_confidence`（0.6） |
+| `speak_card` | 最後に `read_card` で読んだ文章を VOICEVOX で読み上げる。まだ何も読んでいなければ失敗 | ― |
+| `say_<名前>` | 決まった言葉を読み上げる。[`ocr_skills/config/phrases.yaml`](ocr_skills/config/phrases.yaml) の名前ごとにスキルができる（`say_stamp_start`「はんこを押します」・`say_stamp_done`「押しました」・`say_no_field`「押す場所が見つかりませんでした」・`say_lost`「あれ、どこだっけ」） | `phrases_file`（別のファイルを使うとき） |
+
+BT のスキルは引数を受け取れない（`RunSkill` の goal は空）ので、読んだ文章は BT を通らず、このノードの中で `read_card` から `speak_card` へ渡ります。設定はパラメータで渡します。
 
 ```bash
 # BT から使うとき
 git clone https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController.git ~/ros2/jubilant_ws/src/manipulator_BehaviorTreeController
 cd ~/ros2/jubilant_ws && colcon build --packages-up-to ocr_skills && source install/setup.bash
 read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
-ros2 run ocr_skills skill_server --ros-args -p image_topic:=/camera/camera/color/image_raw
+ros2 run ocr_skills skill_server --ros-args -p image_topic:=/camera/color/image_raw
+
+# スキルを 1 つだけ試す（Ctrl-C で取り消せる）
+ros2 action send_goal /read_card manipulator_bt_msgs/action/RunSkill "{}" --feedback
+ros2 action send_goal /speak_card manipulator_bt_msgs/action/RunSkill "{}" --feedback
 ```
 
-`read_text` の信頼度は、Claude が「読めなかった箇所」（unclear）を返した数で決めます（0 個で 1.0、1 個ごとに 0.2 下がる）。紙が `wait_card_sec`（既定 5 秒）以内に止まって見えなければ abort します。どちらのアクションも取り消し（cancel）に応じます。
+`read_card` の信頼度は、Claude が「読めなかった箇所」（unclear）を返した数で決めます（0 個で 1.0、1 個ごとに 0.2 下がる）。どのスキルも取り消し（cancel）に応じます（読み上げは途中で止まります）。
+
+2026-12-14 に、本物の Claude と VOICEVOX で、チームの `bt_executor` から呼んで確認しました（カメラは「カードを真上から撮った画像」を流す代役）：`read_card`（約 8 秒、信頼度 1.0）→ `speak_card`（約 40 秒）→ `say_stamp_start` などが順に成功する、読み上げの途中で BT を止めると取り消される、API キーが間違っているときは `read_card` が失敗する、実行中に同じスキルをもう 1 回呼ぶと断る。
 
 ## Docker でまとめて動かす
 
