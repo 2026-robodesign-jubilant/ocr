@@ -32,7 +32,7 @@ git clone https://github.com/2026-robodesign-jubilant/ocr.git ~/ros2/jubilant_ws
 | スキル名 | やること | 主なパラメータ |
 |---|---|---|
 | `read_card` | いま見えている紙を読む。読めたら成功し、文章をこのノードが覚える（topic `ocr/text` にも流す）。紙が止まって見えない・Claude が失敗した・信頼度が低いときは失敗 | `image_topic`、`wait_card_sec`（5.0）、`min_confidence`（0.6） |
-| `speak_card` | 最後に `read_card` で読んだ文章を VOICEVOX で読み上げる。まだ何も読んでいなければ失敗 | ― |
+| `speak_card` | 最後に `read_card` で読んだ文章を VOICEVOX で読み上げる。まだ何も読んでいない、または最後の `read_card` が失敗したときは失敗（前のカードの文章は読み上げない） | ― |
 | `say_<名前>` | 決まった言葉を読み上げる。[`ocr_skills/config/phrases.yaml`](ocr_skills/config/phrases.yaml) の名前ごとにスキルができる（`say_stamp_start`「はんこを押します」・`say_stamp_done`「押しました」・`say_no_field`「押す場所が見つかりませんでした」・`say_lost`「あれ、どこだっけ」） | `phrases_file`（別のファイルを使うとき） |
 
 BT のスキルは引数を受け取れない（`RunSkill` の goal は空）ので、読んだ文章は BT を通らず、このノードの中で `read_card` から `speak_card` へ渡ります。設定はパラメータで渡します。
