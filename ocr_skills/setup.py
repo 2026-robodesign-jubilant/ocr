@@ -9,12 +9,13 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        ('share/' + package_name + '/config', ['config/phrases.yaml']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='rebot',
     maintainer_email='dev-rebot@rebotlab.net',
-    description='OCR skills (read_text, speak) for the behavior tree',
+    description='OCR skills (read_card, speak_card, say_*) for the behavior tree',
     license='BSD-3-Clause',
     entry_points={
         'console_scripts': [
