@@ -100,6 +100,8 @@ class OcrSkillServer(Node):
     # ---- read_card ------------------------------------------------------------
     def read_card(self, context):
         log = self.get_logger()
+        # 前のカードの文章を捨てる（読めなかったときに speak_card が前のカードを読み上げないように）
+        self.text = ''
 
         # --- 1. 紙が止まって見えるまで待つ ---
         context.feedback('紙が止まるのを待っている')
@@ -172,7 +174,7 @@ class OcrSkillServer(Node):
     # ---- speak_card / say_<名前> ----------------------------------------------
     def speak_card(self, context):
         if not self.text:
-            self.get_logger().warn('まだ何も読んでいない（先に read_card を呼ぶ）')
+            self.get_logger().warn('読んだ文章が無い（read_card をまだ呼んでいないか、最後の read_card が失敗した）')
             return False
         return self.say(context, self.text)
 
